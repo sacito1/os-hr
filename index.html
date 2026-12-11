@@ -50,6 +50,15 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 18px;background:var
 #ins .ok{font-size:44px;line-height:1}
 #ins .skip{background:transparent;color:var(--muted);text-decoration:underline;padding:6px}
 #ins .ic{display:inline-block;padding:1px 7px;border:1px solid rgba(127,127,127,.5);border-radius:6px;font-weight:700}
+/* v53: แผ่น "หมุนเครื่องเป็นแนวตั้ง" — ขึ้นเฉพาะมือถือที่ล็อกหน้าจอไม่ได้และกำลังถือแนวนอน */
+#rot{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:#15121f;color:#f6efff}
+#rot[hidden]{display:none}
+#rot b{font-size:20px}
+#rot span{font-size:14px;color:#b6a8cd}
+#rot .ph{width:44px;height:74px;border:4px solid #c3a0ff;border-radius:10px;position:relative;animation:rt 2.4s ease-in-out infinite}
+#rot .ph:after{content:"";position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:3px;background:#c3a0ff}
+@keyframes rt{0%,25%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion: reduce){#rot .ph{animation:none}}
 </style>
 </head>
 <body>
@@ -66,6 +75,7 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 18px;background:var
   <div id="ins-body" style="width:100%;display:flex;flex-direction:column;gap:14px;align-items:center"></div>
   <button class="skip" id="ins-skip" type="button">ใช้งานผ่านเว็บไปก่อน · ဝဘ်ဖြင့် ဆက်သုံးမည်</button>
 </div></div>
+<div id="rot" hidden role="alertdialog" aria-modal="true" aria-labelledby="rot-h"><div class="ph" aria-hidden="true"></div><b id="rot-h">กรุณาหมุนเครื่องเป็นแนวตั้ง</b><span>Please turn your phone upright</span></div>
 <iframe id="app" title="ระบบ HR โรงพิมพ์" allow="clipboard-write; autoplay"></iframe>
 <script>
 (function(){
@@ -271,6 +281,41 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 18px;background:var
       body.innerHTML = '<ol><li>กด <span class="ic">⋮</span> มุมขวาบนของ Chrome<span>Chrome ညာဘက်အပေါ်ရှိ ⋮ ကို နှိပ်ပါ</span></li><li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b><span>"Install app" သို့မဟုတ် "Add to Home screen" ကို ရွေးပါ</span></li><li>กด <b>"ติดตั้ง"</b> — เสร็จ ✅<span>"Install" ကို နှိပ်ပါ</span></li></ol>'; }, 3500);
   }
   if (want) { if (sa) clean(); else draw(); }
+})();
+</script>
+<script>
+/* ---------- ล็อกหน้าจอแนวตั้ง (v53) ----------
+   1) manifest.json ตั้ง orientation: portrait → แอปที่ติดตั้งแล้วบน Android เปิดเป็นแนวตั้งเสมอ
+   2) ขอล็อกซ้ำจากหน้านี้ (มีผลทันทีในแอปที่ติดตั้งแล้ว ไม่ต้องรอ Android อัปเดตไอคอนแอป)
+   3) เครื่องที่ล็อกไม่ได้ (เปิดผ่านเบราว์เซอร์ / iPhone): ถ้าเป็นมือถือและถือแนวนอน → ขึ้นแผ่นให้หมุนกลับเป็นแนวตั้ง
+   คอมพิวเตอร์และแท็บเล็ตที่เปิดผ่านเบราว์เซอร์ไม่ถูกบัง · ส่วนนี้ไม่แตะการโหลดระบบ GPS หรือการแจ้งเตือน */
+(function(){
+  try {
+    var rot = document.getElementById('rot'), so = window.screen && screen.orientation;
+    if (!rot) return;
+    function phone() { /* มือถือ = จอสัมผัสที่ด้านสั้นของจอน้อยกว่า 600 (ไม่ใช้ขนาดหน้าต่าง: แป้นพิมพ์เด้งขึ้นจะไม่ทำให้เข้าใจผิดว่าเป็นแนวนอน) */
+      var s = Math.min(screen.width || 0, screen.height || 0);
+      var touch = (navigator.maxTouchPoints > 0) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+      return s > 0 && s < 600 && !!touch;
+    }
+    function landscape() {
+      if (so && typeof so.type === 'string') return so.type.indexOf('landscape') === 0;
+      if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+      return false;
+    }
+    function paint() { try { rot.hidden = !(phone() && landscape()); } catch (e) { rot.hidden = true; } }
+    function lock() {
+      try {
+        if (so && typeof so.lock === 'function') { var p = so.lock('portrait'); if (p && p.then) p.then(paint, paint); }
+      } catch (e) {}
+      paint();
+    }
+    if (so && so.addEventListener) so.addEventListener('change', paint);
+    window.addEventListener('orientationchange', paint);
+    window.addEventListener('resize', paint);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) lock(); });
+    lock();
+  } catch (e) {}
 })();
 </script>
 </body>

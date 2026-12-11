@@ -1,6 +1,6 @@
 /* OS HR app shell: caches only this small launcher page + icons.
    HR data is never cached — it always loads live from the online system. */
-var branch='os-hr22:'+self.registration.scope+':',CACHE=branch+'shell-1';
+var branch='os-hr22:'+self.registration.scope+':',CACHE=branch+'shell-2';
 function ownPage(url){var u=new URL(url),base=new URL(self.registration.scope);return u.origin===base.origin&&(u.pathname===base.pathname||u.pathname===base.pathname+'index.html')}
 var SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './badge-96.png'];
 var EXEC = 'https://script.google.com/macros/s/AKfycbwUwRF_ePYsDm5eJRDKfgdxxq_4ts2hBYUrZ63QiyJnRMgwN-OvLPCw0cscYm604g526A/exec';
